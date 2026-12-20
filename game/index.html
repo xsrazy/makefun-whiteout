@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WHITEOUT: The Last Supply Run</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #10151d;
+    font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #f4ead6; }
+  #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay { position: absolute; inset: 0; display: none; }
+  .overlay.visible { display: block; }
+  .panel { background: rgba(14, 17, 22, 0.88); border: 1.5px solid rgba(255, 179, 71, 0.55);
+    border-radius: 10px; padding: 22px 26px; box-shadow: 0 14px 44px rgba(0,0,0,0.55); }
+  button { font: inherit; font-weight: 800; letter-spacing: 0.06em; cursor: pointer;
+    background: #b22c26; color: #fff7e8; border: 2px solid #ffb347; border-radius: 8px;
+    padding: 13px 34px; font-size: 19px; text-transform: uppercase; }
+  button:hover { background: #cf3a32; }
+  button.secondary { background: rgba(20,24,30,0.9); color: #ffb347; font-size: 15px; padding: 10px 22px; }
+  button:disabled { opacity: 0.38; cursor: default; }
+
+  /* ---- title ---- */
+  #title-screen .masthead { position: absolute; top: 4.2%; left: 0; right: 0; text-align: center;
+    text-shadow: 0 3px 18px rgba(0,0,0,0.65); pointer-events: none; }
+  #title-screen h1 { font-size: clamp(56px, 11vw, 128px); font-weight: 900; letter-spacing: 0.14em;
+    color: #fdf6e3; line-height: 0.95; }
+  #title-screen h1 .accent { color: #ffb347; }
+  #title-screen .subtitle { font-size: clamp(17px, 2.6vw, 28px); font-weight: 700;
+    letter-spacing: 0.42em; text-transform: uppercase; color: #ffd9a0; margin-top: 8px; }
+  #title-screen .tagline { margin-top: 12px; font-size: 16px; color: rgba(244,234,214,0.92);
+    letter-spacing: 0.04em; }
+  #title-screen .start-row { position: absolute; bottom: 7%; left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  #best-score { font-weight: 700; color: #ffb347; letter-spacing: 0.12em; font-size: 15px;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  .controls-card { position: absolute; right: 26px; bottom: 26px; width: 300px; padding: 16px 18px; }
+  .controls-card h3 { color: #ffb347; font-size: 14px; letter-spacing: 0.22em; margin-bottom: 10px; }
+  .controls-card table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .controls-card td { padding: 2.5px 0; color: rgba(244,234,214,0.92); }
+  .controls-card td.key { font-weight: 800; color: #fff; width: 118px; letter-spacing: 0.05em; }
+
+  /* ---- centred cards (briefing / landing / service / end) ---- */
+  .centred { display: none; align-items: center; justify-content: center; }
+  .centred.visible { display: flex; }
+  .card { width: min(620px, 92vw); max-height: 92vh; overflow: auto; }
+  .card .kicker { color: #ffb347; font-weight: 800; letter-spacing: 0.3em; font-size: 13px;
+    text-transform: uppercase; }
+  .card h2 { font-size: 40px; font-weight: 900; letter-spacing: 0.03em; margin: 6px 0 12px; }
+  .card p { font-size: 16.5px; line-height: 1.55; color: rgba(244,234,214,0.94); }
+  .card .facts { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+  .fact { background: rgba(255,179,71,0.1); border: 1px solid rgba(255,179,71,0.45);
+    border-radius: 7px; padding: 8px 13px; font-size: 13.5px; font-weight: 700; letter-spacing: 0.05em; }
+  .fact b { color: #ffb347; }
+  .card .row { display: flex; gap: 12px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
+  .grade-big { font-size: 54px; font-weight: 900; letter-spacing: 0.08em; color: #5ee08a; }
+  .grade-big.bad { color: #ff5348; }
+  .grade-big.mid { color: #ffb347; }
+  table.params { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 15.5px; }
+  table.params td { padding: 6px 4px; border-bottom: 1px solid rgba(244,234,214,0.16); }
+  table.params td:last-child { text-align: right; font-weight: 800; color: #ffb347; }
+  .medal { display: inline-block; font-weight: 900; letter-spacing: 0.18em; padding: 7px 18px;
+    border-radius: 999px; border: 2px solid; font-size: 17px; }
+  .medal.GOLD { color: #ffd75e; border-color: #ffd75e; background: rgba(255,215,94,0.12); }
+  .medal.SILVER { color: #e8eef4; border-color: #c9d4de; background: rgba(201,212,222,0.12); }
+  .medal.BRONZE { color: #e0a06a; border-color: #c97f4a; background: rgba(201,127,74,0.14); }
+
+  .service-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .service-option { text-align: left; background: rgba(255,179,71,0.07); color: #f4ead6;
+    border: 1.5px solid rgba(255,179,71,0.5); padding: 14px; font-size: 15px; text-transform: none;
+    letter-spacing: 0.01em; line-height: 1.35; }
+  .service-option:hover { background: rgba(255,179,71,0.16); }
+  .service-option .cost { display: block; color: #ffb347; font-weight: 900; margin-top: 7px;
+    letter-spacing: 0.14em; font-size: 13px; }
+  .credits { font-size: 19px; font-weight: 800; color: #ffb347; letter-spacing: 0.08em; }
+
+  .stamps { display: flex; gap: 12px; margin: 18px 0; flex-wrap: wrap; }
+  .stamp { border: 2.5px solid #5ee08a; color: #5ee08a; border-radius: 8px; padding: 10px 14px;
+    font-weight: 900; letter-spacing: 0.1em; font-size: 14px; transform: rotate(-2deg);
+    text-transform: uppercase; background: rgba(94,224,138,0.08); }
+  .stamp small { display: block; font-size: 11px; letter-spacing: 0.2em; opacity: 0.85; }
+  #win-screen h2 { color: #5ee08a; }
+  #loss-screen h2 { color: #ff5348; }
+  #pause-screen { background: rgba(8,10,14,0.55); }
+  #pause-screen .card { text-align: center; width: min(430px, 92vw); }
+  #pause-screen .row { justify-content: center; }
+  .hint { font-size: 13px; color: rgba(244,234,214,0.65); margin-top: 12px; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+<canvas id="game-canvas" width="1280" height="720"></canvas>
+
+<!-- Title -->
+<div id="title-screen" class="overlay">
+  <div class="masthead">
+    <h1>WHITE<span class="accent">OUT</span></h1>
+    <div class="subtitle">The Last Supply Run</div>
+    <div class="tagline">Four sorties. One valley. A storm coming down the mountain.</div>
+  </div>
+  <div class="start-row">
+    <button id="start-button">Start the run</button>
+    <div id="best-score"></div>
+  </div>
+  <div class="panel controls-card">
+    <h3>CONTROLS</h3>
+    <table>
+      <tr><td class="key">W / S</td><td>Pitch down / up</td></tr>
+      <tr><td class="key">A / D</td><td>Bank left / right</td></tr>
+      <tr><td class="key">Q / E</td><td>Rudder</td></tr>
+      <tr><td class="key">Shift / Ctrl</td><td>Throttle up / down</td></tr>
+      <tr><td class="key">F</td><td>Flaps</td></tr>
+      <tr><td class="key">Space</td><td>Wheel brakes</td></tr>
+      <tr><td class="key">Mouse drag</td><td>Look around</td></tr>
+      <tr><td class="key">C</td><td>Camera chase / cockpit</td></tr>
+      <tr><td class="key">P / Esc</td><td>Pause</td></tr>
+      <tr><td class="key">M</td><td>Mute</td></tr>
+      <tr><td class="key">R</td><td>Restart mission</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Briefing -->
+<div id="briefing-screen" class="overlay centred">
+  <div class="panel card">
+    <div class="kicker" id="briefing-kicker">Mission 1 of 4</div>
+    <h2 id="briefing-title">Medicine Run</h2>
+    <p id="briefing-text"></p>
+    <div class="facts" id="briefing-facts"></div>
+    <p class="hint">W/S pitch · A/D bank · Shift/Ctrl throttle · F flaps · Space brakes ·
+      mouse drag look · C camera · P pause · M mute. Land slow, flat and aligned:
+      the touchdown is graded on speed, descent, bank, alignment and flaps.</p>
+    <div class="row"><button id="briefing-button">Take off</button></div>
+  </div>
+</div>
+
+<!-- Landing result -->
+<div id="landing-screen" class="overlay centred">
+  <div class="panel card">
+    <div class="kicker" id="landing-kicker">Touchdown</div>
+    <div class="grade-big" id="landing-grade">GREASED</div>
+    <table class="params" id="landing-params"></table>
+    <div class="row">
+      <span class="medal GOLD" id="landing-medal">GOLD</span>
+      <span id="landing-note" style="font-size:15px"></span>
+    </div>
+    <div class="row"><button id="landing-button">Continue</button></div>
+  </div>
+</div>
+
+<!-- Service -->
+<div id="service-screen" class="overlay centred">
+  <div class="panel card">
+    <div class="kicker">Ground crew</div>
+    <h2>Service stop</h2>
+    <p id="service-text">The crew has time for a little work before the next leg.
+      Fuel and damage carry over — spend wisely.</p>
+    <div class="facts" id="service-facts"></div>
+    <div class="credits" id="service-credits">3 CREDITS</div>
+    <div class="service-grid" id="service-options"></div>
+    <div class="row"><button id="service-button">Next mission</button></div>
+  </div>
+</div>
+
+<!-- Win -->
+<div id="win-screen" class="overlay centred">
+  <div class="panel card">
+    <div class="kicker">Debrief · Kestrel Base</div>
+    <h2>ALL PASSENGERS SAFE</h2>
+    <p>The survivors are warm, the clinic has its medicine, the summit
+      generator is humming. Four sorties through a closing storm — and the
+      old bush plane brought everyone home.</p>
+    <div class="stamps" id="win-stamps"></div>
+    <table class="params" id="win-params"></table>
+    <div class="row">
+      <span class="medal GOLD" id="win-medal">GOLD</span>
+      <button id="win-button">Fly again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loss -->
+<div id="loss-screen" class="overlay centred">
+  <div class="panel card">
+    <div class="kicker">Mission lost</div>
+    <h2>MISSION LOST</h2>
+    <p id="loss-reason"></p>
+    <table class="params" id="loss-params"></table>
+    <div class="row">
+      <button id="loss-button">Retry mission</button>
+      <button id="loss-restart" class="secondary">Restart the run</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause-screen" class="overlay centred">
+  <div class="panel card">
+    <div class="kicker">Paused</div>
+    <h2>Holding pattern</h2>
+    <p>W/S pitch · A/D bank · Q/E rudder · Shift/Ctrl throttle · F flaps ·
+      Space brakes · mouse drag look · C camera · M mute · R restart mission</p>
+    <div class="row">
+      <button id="pause-resume">Resume</button>
+      <button id="pause-restart" class="secondary">Restart mission</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
