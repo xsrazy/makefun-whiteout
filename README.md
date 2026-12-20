@@ -1,6 +1,8 @@
 # WHITEOUT: The Last Supply Run
 
-[![make.fun](https://img.shields.io/badge/make.fun-best--flight--game-ffb347)](https://make.fun/c/best-flight-game-20261220-1200)
+[![make.fun](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261220-1200/xsrazy/makefun-whiteout/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261220-1200/xsrazy/makefun-whiteout/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
 
 A bush-pilot flight game in a snowbound alpine valley. You fly a red-and-cream
 taildragger through four sorties as a storm closes in: deliver medicine to a
